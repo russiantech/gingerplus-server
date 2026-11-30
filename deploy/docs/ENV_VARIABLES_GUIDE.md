@@ -19,16 +19,18 @@ REDIS_URL=
 SECRET_KEY=            # openssl rand -hex 32
 ENCRYPTION_KEY=        # python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 
-FIRST_SUPERUSER_EMAIL=you@gingerplus.ng
+FIRST_SUPERUSER_EMAIL=info@gingerplus.ng
 FIRST_SUPERUSER_PASSWORD=choose-a-strong-one
 
 EMAIL_ENABLED=true
 SMTP_HOST=mail.gingerplus.ng
 SMTP_PORT=587
-SMTP_USER=no-reply@gingerplus.ng
+SMTP_STARTTLS=true      # required for port 587 (use SMTP_PORT=465 + SMTP_TLS=true for SSL instead)
+SMTP_USER=info@gingerplus.ng
 SMTP_PASSWORD=
-EMAIL_FROM=Southern Rose <no-reply@gingerplus.ng>
-ADMIN_NOTIFY_EMAIL=southernrose.enueshike@gmail.com
+EMAIL_FROM=Southern Rose <info@gingerplus.ng>
+ADMIN_NOTIFY_EMAIL=info@gingerplus.ng
+SUPPORT_EMAIL=support@gingerplus.ng
 
 STORAGE_BACKEND=local   # uploads saved in app/static/uploads and served at /static/ (keep it backed up)
 AUTO_SEED=false

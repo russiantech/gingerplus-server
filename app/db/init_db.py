@@ -1,5 +1,7 @@
 """Idempotent seeding:  python -m app.db.init_db"""
 import asyncio
+import copy
+import re
 import logging
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -14,7 +16,7 @@ from app.db import seed_data as D
 from app.db.session import SessionLocal
 from app.enums import ContentStatus, RecipeCategory, StoreStatus, StoreType, UserType
 from app.models import (BlogPost, Category, Faq, HeroSlide, Page, PriceTier, Product, ProductVariant, Promotion, Recipe, Role, ShippingRate,
-                        Store, Testimonial, User)
+                        SiteSetting, Store, Testimonial, User)
 from app.utils.geo import NIGERIAN_STATES
 from app.utils.slug import slugify
 
@@ -105,7 +107,7 @@ async def seed_content(db: AsyncSession) -> None:
                             published_at=datetime.now(timezone.utc)))
     if not await _exists(db, Store, slug="southern-rose-hq"):
         db.add(Store(name="Southern Rose HQ", slug="southern-rose-hq", store_type=StoreType.STORE, status=StoreStatus.APPROVED, is_public=True,
-                     phone="+2349035483698", whatsapp="+2348027724193", email="southernrose.enueshike@gmail.com",
+                     phone="+2349035483698", whatsapp="+2348027724193", email="info@gingerplus.ng",
                      address="29, Losoro Dr. Fish, Lakowe School Gate, Ibeju Lekki", city="Ibeju Lekki", state="Lagos", latitude=6.4698, longitude=3.9469,
                      coverage_states=["Lagos", "Ogun"], opening_hours="Mon–Fri, 8am–6pm"))
     if not await _exists(db, Promotion, code="WELCOME10"):
@@ -138,6 +140,54 @@ async def sync_seed_images(db: AsyncSession) -> None:
             b.cover_image_url = D.BLOG_COVERS[i % len(D.BLOG_COVERS)]
 
 
+_OLD_EMAILS = re.compile(r"(southernrose\.enueshike|nolpartnership2015)@gmail\.com", re.I)
+_SKIP_COLS = {"slug", "sku", "url", "image_url", "images", "cover_image_url", "banner_image_url", "email_thread_id"}
+
+
+def _swap(v, support: bool = False):
+    """Recursively apply the 125ml→130ml and gmail→domain-mail corrections to strings inside text/JSON values."""
+    if isinstance(v, str):
+        out = v.replace("125ml", "130ml").replace("125ML", "130ML").replace("125 ml", "130 ml")
+        return _OLD_EMAILS.sub(D.SUPPORT_EMAIL if support else D.INFO_EMAIL, out)
+    if isinstance(v, list):
+        return [_swap(x, support) for x in v]
+    if isinstance(v, dict):
+        return {k: (x if k in _SKIP_COLS else _swap(x, support)) for k, x in v.items()}
+    return v
+
+
+async def apply_content_updates(db: AsyncSession) -> None:
+    """Idempotent corrections for databases seeded by earlier versions: size 130ml, domain emails,
+    alcohol-free 'How to Enjoy' post and real-photo icons on the About page."""
+    from sqlalchemy import JSON, String, Text, inspect as sa_inspect
+    for model in (Product, ProductVariant, Page, Faq, Testimonial, Recipe, BlogPost, HeroSlide, SiteSetting, Store, Promotion, Category):
+        cols = [c.key for c in sa_inspect(model).columns if c.key not in _SKIP_COLS and isinstance(c.type, (String, Text, JSON)) or (c.key == "sku")]
+        for row in (await db.execute(select(model))).unique().scalars():
+            support = model is Page and getattr(row, "slug", "") == "shipping-returns"
+            for c in cols:
+                old = getattr(row, c, None)
+                if old is None:
+                    continue
+                new = _swap(old, support) if c != "sku" else str(old).replace("125ML", "130ML")
+                if new != old:
+                    setattr(row, c, new)
+    post = (await db.execute(select(BlogPost).where(BlogPost.slug == slugify("How to Enjoy Southern Rose Ginger Plus")))).scalar_one_or_none()
+    if post and any(w in (post.body or "") for w in ("Honey Mule", "Cocktail", "alcoholic")):
+        post.body = D.HOW_TO_ENJOY_BODY
+        post.excerpt = "Bold ginger. Honey sweet. However you like it: chilled, warm, over ice or in the kitchen."
+    about = (await db.execute(select(Page).where(Page.slug == "about-us"))).scalar_one_or_none()
+    if about and about.blocks:
+        blocks, changed = copy.deepcopy(about.blocks), False
+        for b in blocks:
+            if isinstance(b, dict) and b.get("type") == "cards":
+                for it in b.get("items", []):
+                    img = D.PROMISE_IMAGES.get(it.get("title", ""))
+                    if img and not it.get("image"):
+                        it["image"] = f"/images/icons/{img}.webp"; changed = True
+        if changed:
+            about.blocks = blocks
+
+
 async def seed_all() -> None:
     async with SessionLocal() as db:
         roles = await seed_roles(db)
@@ -147,6 +197,7 @@ async def seed_all() -> None:
         await seed_content(db)
         await db.flush()
         await sync_seed_images(db)
+        await apply_content_updates(db)
         await db.commit()
     log.info("Seed complete")
 

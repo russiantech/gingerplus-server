@@ -40,9 +40,10 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     SMTP_TLS: bool = False
     SMTP_STARTTLS: bool = False
-    EMAIL_FROM: str = "Southern Rose <no-reply@southernrose.ng>"
+    EMAIL_FROM: str = "Southern Rose <info@gingerplus.ng>"
     EMAIL_ENABLED: bool = True  # when False, emails are logged/stored only
-    ADMIN_NOTIFY_EMAIL: str = "southernrose.enueshike@gmail.com"
+    ADMIN_NOTIFY_EMAIL: str = "info@gingerplus.ng"
+    SUPPORT_EMAIL: str = "support@gingerplus.ng"
 
     # Paystack
     PAYSTACK_SECRET_KEY: str = ""

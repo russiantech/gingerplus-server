@@ -10,7 +10,7 @@ DEFAULTS: dict[str, dict] = {
         "taglines": ["Bold Ginger. Three Powerful Blends.", "Bold Ginger. Perfect Plus.", "Real Ingredients. Real Benefits."],
     },
     "contact": {
-        "email": "southernrose.enueshike@gmail.com", "press_email": "nolpartnership2015@gmail.com",
+        "email": "info@gingerplus.ng", "support_email": "support@gingerplus.ng", "press_email": "info@gingerplus.ng",
         "phone": "+2349035483698", "phone_hours": "Mon–Fri, 8am–6pm",
         "whatsapp_numbers": ["+2348027724193", "+2349035483698"],
         "address": "29, Losoro Dr. Fish, Lakowe School Gate, Ibeju Lekki, Lagos",

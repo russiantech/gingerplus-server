@@ -31,8 +31,7 @@ async def _deliver(to: str, subject: str, html: str, text: str, reply_to: str | 
     msg["From"] = formataddr((name, addr))
     msg["To"] = to
     msg["Subject"] = subject
-    if reply_to:
-        msg["Reply-To"] = reply_to
+    msg["Reply-To"] = reply_to or settings.SUPPORT_EMAIL  # customers reply to support@; info@ stays the sender
     msg.set_content(text)
     msg.add_alternative(html, subtype="html")
     try:
