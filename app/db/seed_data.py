@@ -280,5 +280,6 @@ PAGE_BANNERS = {
     "wholesale": "/images/banners/warehouse-stack.jpg", "become-a-distributor": "/images/banners/warehouse-turmeric.jpg", "our-ingredients": "/images/banners/turmeric-packs.jpg",
     "health-benefits": "/images/banners/honey-packs.jpg",
 }
+RECIPE_IMAGES = {"The Southern Mule": "/images/recipes/southern-mule.webp", "The Dark & Stormy Rose": "/images/recipes/dark-and-stormy-rose.webp", "The Guarana Kick": "/images/recipes/guarana-kick.webp"}
 FLAVOR_BANNER = {"turmeric": "/images/banners/turmeric-packs.jpg", "honey": "/images/banners/honey-packs.jpg", "guarana": "/images/banners/guarana-packs.jpg"}
 BLOG_COVERS = ["/images/banners/honey-packs.jpg", "/images/banners/turmeric-packs.jpg", "/images/banners/guarana-packs.jpg", "/images/banners/warehouse-honey.jpg", "/images/banners/warehouse-stack.jpg"]

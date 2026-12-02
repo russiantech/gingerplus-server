@@ -133,7 +133,9 @@ async def sync_seed_images(db: AsyncSession) -> None:
         if not pg.banner_image_url and pg.slug in D.PAGE_BANNERS:
             pg.banner_image_url = D.PAGE_BANNERS[pg.slug]
     for r in (await db.execute(select(Recipe))).scalars():
-        if _legacy(r.image_url):
+        if r.title in D.RECIPE_IMAGES and (not r.image_url or _legacy(r.image_url) or r.image_url in D.FLAVOR_BANNER.values()):
+            r.image_url = D.RECIPE_IMAGES[r.title]  # real drink photography (never overwrites an admin upload)
+        elif _legacy(r.image_url):
             r.image_url = D.FLAVOR_BANNER.get(r.featured_flavor or "", D.FLAVOR_BANNER["turmeric"])
     for i, b in enumerate((await db.execute(select(BlogPost).order_by(BlogPost.created_at))).scalars()):
         if _legacy(b.cover_image_url):
