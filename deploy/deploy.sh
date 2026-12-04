@@ -89,7 +89,9 @@ user=$(whoami)
 autostart=true
 autorestart=true
 startretries=999999
-stopwaitsecs=10
+startsecs=10
+stopsignal=TERM
+stopwaitsecs=35
 stopasgroup=true
 killasgroup=true
 redirect_stderr=false
@@ -119,6 +121,8 @@ keepalive        = ${KEEPALIVE}
 max_requests     = ${MAX_REQUESTS}
 max_requests_jitter = ${MAX_REQUESTS_JITTER}
 graceful_timeout = 30
+backlog          = 2048   # queue bursts instead of refusing connections under heavy load
+worker_tmp_dir   = "/dev/shm"  # heartbeat files in RAM: no false worker timeouts on slow shared disks
 preload_app      = True   # Load once before forking — saves RAM
 
 # Logging
@@ -147,6 +151,18 @@ setup_cron() {
     else
         (crontab -l 2>/dev/null; echo "$job") | crontab -
         success "Cron job added (@reboot)"
+    fi
+}
+
+# ─────────────────────────────────────────────────────────────────
+# Watchdog — restarts everything within ~1 minute if supervisord itself is killed
+# ─────────────────────────────────────────────────────────────────
+install_watchdog() {
+    section "Self-healing watchdog"
+    if [ -f "${DEPLOY_DIR}/install_selfheal.sh" ]; then
+        bash "${DEPLOY_DIR}/install_selfheal.sh" || warn "Watchdog install reported problems — run: bash deploy/install_selfheal.sh"
+    else
+        warn "install_selfheal.sh not found — watchdog not installed"
     fi
 }
 
@@ -200,6 +216,7 @@ main() {
     check_health_endpoint
     setup_cron
     start_app
+    install_watchdog
 
     hr
     success "DEPLOYMENT COMPLETE"

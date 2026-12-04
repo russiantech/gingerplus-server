@@ -150,6 +150,13 @@ cmd_health() {
     fi
 
     echo ""
+    if crontab -l 2>/dev/null | grep -q "gingerplus-selfheal"; then
+        success "Watchdog: cron installed (checks every minute)"
+    else
+        error "Watchdog: NOT installed — run: bash deploy/install_selfheal.sh"
+    fi
+
+    echo ""
     section "Last 5 errors"
     grep -iE "error|critical|exception" "${LOG_DIR}/app.log" 2>/dev/null \
         | tail -5 || echo "  (none)"

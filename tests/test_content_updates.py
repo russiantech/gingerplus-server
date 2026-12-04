@@ -8,7 +8,7 @@ from app.models import BlogPost, Page, ProductVariant
 
 async def test_upgrade_old_database(client):
     async with SessionLocal() as db:
-        v = (await db.execute(select(ProductVariant).where(ProductVariant.size_label == "130ml"))).scalars().first()
+        v = (await db.execute(select(ProductVariant).where(ProductVariant.sku == "SR-GP-TUR-130ML"))).scalar_one()
         v.size_label, v.label, v.sku = "125ml", "125ml · Pack of 20", "SR-GP-TUR-125ML"
         about = (await db.execute(select(Page).where(Page.slug == "about-us"))).scalar_one()
         blocks = [dict(b) for b in about.blocks]

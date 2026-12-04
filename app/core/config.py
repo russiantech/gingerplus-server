@@ -58,6 +58,7 @@ class Settings(BaseSettings):
     DEFAULT_ONLINE_PROVIDER: str = ""  # paystack | flutterwave — used when admin has not picked a default
     # Key used to encrypt provider credentials stored in the database (Fernet). Falls back to a key derived from SECRET_KEY.
     ENCRYPTION_KEY: str = ""
+    ENCRYPTION_KEYS_OLD: str = ""  # comma-separated previous keys, still accepted for decrypting after a rotation
 
     # Business defaults (overridable by admin through site settings)
     ONLINE_PAYMENT_MAX_PACKS: int = 5  # orders with fewer packs go straight to the gateway
@@ -85,6 +86,7 @@ class Settings(BaseSettings):
 
     # Runtime
     AUTO_SEED: bool = False  # run the idempotent seed at startup (handy on first deploy)
+    FALLBACK_KV_PATH: str = ""  # shared local store used when Redis is absent/down (default: <app>/var/kv.sqlite3)
     DB_NULL_POOL: bool = False  # set true on serverless (auto-enabled when VERCEL is set)
 
     @field_validator("CORS_ORIGINS", mode="before")
@@ -101,6 +103,10 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             if v.startswith("postgres://"):
                 v = "postgresql+asyncpg://" + v[len("postgres://"):]
+            elif v.startswith(("mysql://", "mariadb://", "mysql+pymysql://", "mysql+mysqldb://")):
+                v = "mysql+aiomysql://" + v.split("://", 1)[1]  # async MySQL/MariaDB driver (pure Python — installs on any cPanel)
+                if "charset=" not in v:
+                    v += ("&" if "?" in v else "?") + "charset=utf8mb4"  # emoji / ₦ / accents safe
             elif v.startswith("postgresql://"):
                 v = "postgresql+asyncpg://" + v[len("postgresql://"):]
         return v

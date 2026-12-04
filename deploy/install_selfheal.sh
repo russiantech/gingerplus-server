@@ -15,7 +15,7 @@ echo "== 1. Environment =="
 [ -x "$VENV_BIN/supervisord" ] && [ -x "$VENV_BIN/supervisorctl" ] && ok "supervisor binaries: $VENV_BIN" || bad "supervisord/supervisorctl not found in '$VENV_BIN' (pip install supervisor in the venv, or set VENV_BIN)"
 [ -f "$SUP_CONF" ] && ok "supervisor conf: $SUP_CONF" || bad "missing $SUP_CONF"
 command -v flock >/dev/null && command -v curl >/dev/null && ok "flock + curl present" || bad "flock and curl are required"
-chmod 755 "$SCRIPT_DIR/selfheal.sh" "$SCRIPT_DIR/test_recovery.sh" 2>/dev/null
+chmod 755 "$SCRIPT_DIR/selfheal.sh" 2>/dev/null
 
 echo; echo "== 2. Supervisor program audit =="
 CONFS="$SUP_DIR/conf.d/*.conf"
@@ -46,4 +46,4 @@ crontab -l | grep -v gingerplus-selfheal | grep -qi 'supervisord' && warn "you a
 echo; echo "== 5. First run =="
 VERBOSE=1 LOOPS=1 bash "$SCRIPT_DIR/selfheal.sh"; sleep 2
 tail -5 "$APP_DIR/logs/selfheal/selfheal.log" 2>/dev/null
-[ "$BAD" -eq 0 ] && echo -e "\n${G}Installed.${N} Now run:  bash deploy/test_recovery.sh" || echo -e "\n${R}Fix the ✗ items above, then re-run this installer.${N}"
+[ "$BAD" -eq 0 ] && echo -e "\n${G}Installed.${N} Watchdog is active (log: logs/selfheal/selfheal.log)." || echo -e "\n${R}Fix the ✗ items above, then re-run this installer.${N}"

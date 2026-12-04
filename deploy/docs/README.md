@@ -84,3 +84,10 @@ Release without git (zip upload): upload files, then
 | Supervisor / monitor | `~/supervisor/logs/` |
 
 **Version:** 1.0 | **Stack:** FastAPI → Gunicorn → Supervisor → cPanel (API) · React static build (storefront)
+
+## Resilience (v14)
+- **Watchdog**: `deploy.sh` now installs a cron (every minute + @reboot) that restarts supervisor/gunicorn if either dies, so a killed supervisord no longer needs a manual restart. Check with `bash deploy/control.sh health`.
+- **No Redis needed**: if Redis is missing or goes down, the API switches instantly to a shared on-disk store (`var/kv.sqlite3`); codes, sessions and rate limits keep working across workers and restarts. `/health` reports `"cache": "redis"` or `"local-store"`.
+- **Payment keys**: set explicit `ENCRYPTION_KEY` and `SECRET_KEY` in `.env` once and never change them. Old keys can be listed in `ENCRYPTION_KEYS_OLD`.
+- **MySQL**: set `DATABASE_URL=mysql://user:pass@localhost:3306/dbname` (see ENV_VARIABLES_GUIDE.md).
+- **Email 535 error**: `SMTP_USER`/`SMTP_PASSWORD` must be the real mailbox (info@gingerplus.ng) credentials; use port 587 with `SMTP_STARTTLS=true`.

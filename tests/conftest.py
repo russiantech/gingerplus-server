@@ -1,6 +1,6 @@
 import os
 
-os.environ.update(DATABASE_URL="sqlite+aiosqlite:///./test.db", EMAIL_ENABLED="false", ENVIRONMENT="development", PAYSTACK_SECRET_KEY="")
+os.environ.update(DATABASE_URL=os.getenv("TEST_DATABASE_URL", "sqlite+aiosqlite:///./test.db"), DB_NULL_POOL="true", EMAIL_ENABLED="false", ENVIRONMENT="development", PAYSTACK_SECRET_KEY="")
 
 import fakeredis.aioredis
 import pytest

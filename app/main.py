@@ -24,7 +24,7 @@ async def lifespan(_: FastAPI):
     setup_logging(settings.DEBUG)
     try:
         if not await get_redis().ping():
-            log.info("Redis is not reachable — using the in-memory fallback (single instance only).")
+            log.info("Redis is not configured/reachable — using the shared local store (safe with multiple workers).")
     except Exception:  # pragma: no cover
         log.warning("Redis check failed — using the in-memory fallback.")
     if settings.AUTO_SEED:
@@ -101,7 +101,8 @@ def create_app() -> FastAPI:
 
     @app.get("/health", tags=["system"])
     async def health():
-        return {"status": "ok", "service": settings.APP_NAME}
+        from app.core.redis import get_redis
+        return {"status": "ok", "service": settings.APP_NAME, "cache": "local-store" if get_redis().using_fallback else "redis"}
 
     app.include_router(api_router, prefix=settings.API_V1_PREFIX)
     static_dir = Path(__file__).parent / "static"

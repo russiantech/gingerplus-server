@@ -12,6 +12,9 @@ CORS_ORIGINS=["https://gingerplus.ng","https://www.gingerplus.ng"]
 
 # cPanel → PostgreSQL Databases (create DB + user, add user to DB with ALL privileges)
 DATABASE_URL=postgresql+asyncpg://gingerpl_user:PASSWORD@localhost:5432/gingerpl_db
+# ...or cPanel MySQL (cPanel → MySQL Databases: create DB + user, add user with ALL PRIVILEGES; names are prefixed, e.g. gingerpl_db).
+# URL-encode special characters in the password (@ → %40, # → %23):
+# DATABASE_URL=mysql://gingerpl_user:PASSWORD@localhost:3306/gingerpl_db
 # cPanel usually has no Redis. Leave empty → in-memory fallback, which is per-process: keep WORKERS="1" in deploy/config.env.
 # With a managed Redis URL (rediss://...) you can raise WORKERS to 2-4 (shared sessions, sign-up codes, rate limits).
 REDIS_URL=

@@ -17,8 +17,8 @@ log = logging.getLogger(__name__)
 PREFIX = "enc1:"
 
 
-def _fernet() -> Fernet:
-    raw = settings.ENCRYPTION_KEY or settings.SECRET_KEY
+def _fernet(raw: str | None = None) -> Fernet:
+    raw = raw or settings.ENCRYPTION_KEY or settings.SECRET_KEY
     key = raw.encode()
     try:  # a valid urlsafe-base64 32-byte Fernet key can be supplied directly
         if len(base64.urlsafe_b64decode(key)) == 32:
@@ -38,11 +38,16 @@ def decrypt(token: str | None) -> str | None:
         return None
     if not token.startswith(PREFIX):
         return None
-    try:
-        return _fernet().decrypt(token[len(PREFIX):].encode()).decode()
-    except (InvalidToken, ValueError):
-        log.error("Could not decrypt a stored secret — ENCRYPTION_KEY/SECRET_KEY changed? Re-enter the credentials in Admin → Payment settings.")
-        return None
+    body = token[len(PREFIX):].encode()
+    # current key first, then SECRET_KEY, then any listed old keys (survives rotation / a key moved between .env files)
+    candidates = [settings.ENCRYPTION_KEY, settings.SECRET_KEY, *[k.strip() for k in settings.ENCRYPTION_KEYS_OLD.split(",")]]
+    for raw in dict.fromkeys(k for k in candidates if k):
+        try:
+            return _fernet(raw).decrypt(body).decode()
+        except (InvalidToken, ValueError):
+            continue
+    log.error("Could not decrypt a stored secret — ENCRYPTION_KEY/SECRET_KEY changed? Re-enter the credentials in Admin → Payment settings.")
+    return None
 
 
 def fingerprint(plain: str) -> str:
